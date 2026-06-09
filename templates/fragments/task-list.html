@@ -1,0 +1,77 @@
+{{define "task-list-content"}}
+<div id="task-list-container">
+
+    {{if not .Tasks}}
+    <div class="flex flex-col items-center justify-center py-20 text-center">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style="background:var(--bg-progress)">
+            <svg class="w-8 h-8" style="color:var(--border)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+        </div>
+        <p class="text-sm font-medium" style="color:var(--text-muted)">No tasks here</p>
+        <p class="text-xs mt-1" style="color:var(--text-placeholder)">Add a task above to get started</p>
+    </div>
+    {{else}}
+    <div class="space-y-1.5">
+        {{range .Tasks}}
+        <div class="task-item rounded-xl border group {{if .Completed}}opacity-50{{end}}" id="task-{{.ID}}">
+            <div class="flex items-start gap-3 px-4 py-3.5">
+
+                <div class="priority-bar self-stretch mt-0.5 rounded-full" style="background:{{.PriorityColor}}"></div>
+
+                <button type="button"
+                        hx-patch="/tasks/{{.ID}}/toggle"
+                        hx-target="#task-list-container"
+                        hx-swap="outerHTML"
+                        hx-include="[name='status'],[name='list']"
+                        class="mt-0.5 flex-shrink-0 w-[18px] h-[18px] rounded-full border-2 transition-all duration-200 relative"
+                        style="{{if .Completed}}background:#7c6af7;border-color:#7c6af7{{else}}border-color:var(--border);background:transparent{{end}}">
+                    {{if .Completed}}
+                    <svg class="absolute inset-0 w-full h-full p-0.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    {{end}}
+                </button>
+
+                <div class="flex-1 min-w-0" x-data="{expanded:false}">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-sm font-medium leading-snug" style="{{if .Completed}}color:var(--text-muted);text-decoration:line-through{{else}}color:var(--text-primary){{end}}">{{.Title}}</p>
+                        <button type="button"
+                                hx-delete="/tasks/{{.ID}}"
+                                hx-target="#task-list-container"
+                                hx-swap="outerHTML"
+                                hx-include="[name='status'],[name='list']"
+                                hx-confirm="Delete this task?"
+                                class="opacity-0 group-hover:opacity-100 p-1 rounded-lg transition-all flex-shrink-0 hover:bg-red-500/10"
+                                style="color:var(--text-muted)">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    {{if .Description}}
+                    <button type="button" @click="expanded=!expanded" class="text-xs transition-colors mt-0.5" style="color:var(--text-muted)">
+                        <span x-text="expanded?'Hide details':'Show details'">Show details</span>
+                    </button>
+                    <p x-show="expanded" x-transition class="text-xs mt-1.5 leading-relaxed" style="color:var(--text-sub)">{{.Description}}</p>
+                    {{end}}
+
+                    <div class="flex items-center gap-2 mt-2 flex-wrap">
+                        <span class="tag-pill" style="background:{{.ListColor}}20;color:{{.ListColor}}">{{.ListLabel}}</span>
+                        {{if .IsOverdue}}
+                        <span class="tag-pill" style="background:rgba(244,63,94,.15);color:#f43f5e">{{.DaysOverdue}}d overdue</span>
+                        {{else if .DueDate}}
+                        <span class="tag-pill" style="background:var(--bg-progress);color:var(--text-muted)">{{.FormatDueDate}}</span>
+                        {{end}}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {{end}}
+    </div>
+    {{end}}
+
+</div>
+{{end}}

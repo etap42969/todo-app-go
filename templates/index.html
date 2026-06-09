@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Tasks – Stay on it</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { primary: '#7c6af7' },
+                    fontFamily: { sans: ['"DM Sans"', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <style>
+        * { font-family: 'DM Sans', sans-serif; }
+        :root {
+            --bg-main: #f5f5f7; --bg-card: #ffffff; --bg-sidebar: #ffffff;
+            --bg-hover: #f9f9f9; --bg-progress: #f3f3f3; --border: #ebebeb;
+            --text-primary: #111827; --text-sub: #6b7280; --text-muted: #9ca3af;
+            --text-placeholder: #d1d5db; --nav-active-bg: #ede9fe; --nav-active: #7c6af7;
+            --shadow: 0 1px 4px rgba(0,0,0,0.06); --shadow-h: 0 4px 16px rgba(0,0,0,0.09);
+        }
+        .dark-mode {
+            --bg-main: #0f0f13; --bg-card: #1a1a24; --bg-sidebar: #13131a;
+            --bg-hover: #22222f; --bg-progress: #1f1f2e; --border: #2a2a3a;
+            --text-primary: #f1f1f5; --text-sub: #9191a8; --text-muted: #6b6b80;
+            --text-placeholder: #3a3a4a; --nav-active-bg: #2d2045; --nav-active: #a594f9;
+            --shadow: 0 1px 4px rgba(0,0,0,0.3); --shadow-h: 0 4px 16px rgba(0,0,0,0.45);
+        }
+        body { background: var(--bg-main); transition: background .3s; }
+        #sidebar-container { background: var(--bg-sidebar); border-right: 1px solid var(--border); transition: background .3s, border-color .3s; }
+        .task-item { background: var(--bg-card) !important; border-color: var(--border) !important; box-shadow: var(--shadow); animation: slideIn .18s ease-out; transition: box-shadow .2s; }
+        .task-item:hover { box-shadow: var(--shadow-h); }
+        @keyframes slideIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+        .form-card { background: var(--bg-card); border: 1px solid var(--border); transition: background .3s, border-color .3s; }
+        .bottom-bar { background: var(--bg-card); border-top: 1px solid var(--border); transition: background .3s, border-color .3s; }
+        .progress-card { background: var(--bg-progress); transition: background .3s; }
+        .nav-item { color: var(--text-sub); transition: background .15s, color .15s; cursor: pointer; }
+        .nav-item:hover { background: var(--bg-hover); }
+        .nav-active { background: var(--nav-active-bg) !important; color: var(--nav-active) !important; font-weight: 500; }
+        .tag-pill { font-size:11px; font-weight:500; padding:2px 8px; border-radius:999px; }
+        .priority-bar { width:3px; border-radius:2px; flex-shrink:0; }
+        ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+        [x-cloak] { display:none !important; }
+        .flatpickr-calendar { font-family:'DM Sans',sans-serif !important; border-radius:12px !important; border:1px solid var(--border) !important; box-shadow:0 10px 40px rgba(0,0,0,.12) !important; }
+        .flatpickr-day.selected, .flatpickr-day.selected:hover { background:#7c6af7 !important; border-color:#7c6af7 !important; }
+        .flatpickr-day:hover { background:#ede9fe !important; }
+        .dark-mode .flatpickr-calendar { background:#1a1a24 !important; border-color:#2a2a3a !important; }
+        .dark-mode .flatpickr-day, .dark-mode .flatpickr-months .flatpickr-month, .dark-mode .flatpickr-weekday, .dark-mode .flatpickr-current-month { color:#f1f1f5 !important; fill:#f1f1f5 !important; }
+        .dark-mode .flatpickr-day:hover { background:#2d2045 !important; }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+<div class="flex w-full h-full">
+
+    <aside id="sidebar-container" class="w-72 flex-shrink-0 flex flex-col h-full overflow-y-auto hidden md:flex">
+        {{template "sidebar-content" .}}
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 overflow-y-auto px-6 py-6 md:px-10 md:py-8">
+
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h1 class="text-2xl font-bold" style="color:var(--text-primary)">All tasks</h1>
+                    <p class="text-sm mt-0.5" style="color:var(--text-muted)">{{.Stats.Active}} tasks</p>
+                </div>
+                <button class="flex items-center gap-2 text-sm border rounded-lg px-3 py-2" style="color:var(--text-sub); border-color:var(--border)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M10 18h4"/></svg>
+                    Manual
+                </button>
+            </div>
+
+            <!-- ADD TASK FORM -->
+            <div x-data="taskForm()" class="mb-6">
+                <div class="rounded-xl shadow-sm overflow-hidden form-card">
+                    <div class="flex items-center gap-3 px-4 py-3">
+                        <svg class="w-4 h-4 flex-shrink-0" style="color:var(--text-placeholder)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <input type="text" x-model="title" @focus="expanded=true" @input="detectCategory()" @keydown.enter="submitTask()" placeholder="Add a task..." class="flex-1 text-sm outline-none bg-transparent" style="color:var(--text-primary)"/>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="priority='HIGH'" :class="priority==='HIGH'?'opacity-100 scale-125':'opacity-30'" class="w-3 h-3 rounded-full bg-rose-400 transition-all flex-shrink-0"></button>
+                            <button type="button" @click="priority='MEDIUM'" :class="priority==='MEDIUM'?'opacity-100 scale-125':'opacity-30'" class="w-3 h-3 rounded-full bg-amber-400 transition-all flex-shrink-0"></button>
+                            <button type="button" @click="priority='LOW'" :class="priority==='LOW'?'opacity-100 scale-125':'opacity-30'" class="w-3 h-3 rounded-full bg-emerald-400 transition-all flex-shrink-0"></button>
+                        </div>
+                        <div class="flex items-center gap-1" style="color:var(--text-muted)">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <input type="text" id="dueDatePicker" x-model="dueDateDisplay" placeholder="Date" readonly class="text-xs bg-transparent outline-none cursor-pointer w-14" style="color:var(--text-sub)"/>
+                        </div>
+                        <button type="button" @click="submitTask()" :disabled="!title.trim()" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex-shrink-0" :style="title.trim() ? 'background:#7c6af7;color:#fff' : 'background:var(--bg-progress);color:var(--text-muted)'">Add</button>
+                    </div>
+                    <div x-show="expanded" style="border-top:1px solid var(--border)" class="px-4 py-3 space-y-3">
+                        <textarea x-model="description" rows="2" placeholder="Add description (optional)..." class="w-full text-sm outline-none resize-none bg-transparent" style="color:var(--text-sub)"></textarea>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs" style="color:var(--text-muted)">Category:</span>
+                            <template x-for="cat in categories" :key="cat.value">
+                                <button type="button" @click="taskList=cat.value; autoDetected=false" class="tag-pill border transition-all"
+                                    :style="taskList===cat.value ? `background:${cat.color}22;color:${cat.color};border-color:${cat.color}` : `color:var(--text-muted);border-color:transparent`"
+                                    x-text="cat.label"></button>
+                            </template>
+                            <span x-show="autoDetected" class="text-xs flex items-center gap-1" style="color:#7c6af7">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+                                Auto-detected
+                            </span>
+                            <button type="button" @click="resetForm()" class="ml-auto text-xs" style="color:var(--text-muted)">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="task-list-container">
+                {{template "task-list-content" .}}
+            </div>
+        </div>
+
+        <div id="bottom-bar" class="px-6 py-3 flex items-center justify-between text-xs bottom-bar" style="color:var(--text-muted)">
+            <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full inline-block" style="background:#f43f5e"></span>
+                    <span>{{.Stats.CountHigh}}</span>
+                </span>
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full inline-block" style="background:#f59e0b"></span>
+                    <span>{{.Stats.CountMedium}}</span>
+                </span>
+            </div>
+            <span>{{.Stats.Active}} items left</span>
+            <button hx-delete="/tasks/completed" hx-target="#task-list-container" hx-swap="outerHTML" hx-include="[name='status'],[name='list']" hx-on::after-request="refreshStats()" class="transition-colors hover:opacity-80">
+                Clear completed {{.Stats.Completed}}
+            </button>
+        </div>
+    </main>
+</div>
+
+<div id="stats-sink" style="display:none"></div>
+
+<script>
+    if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+
+    function toggleDark() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+    }
+
+    function refreshStats() {
+        const status = document.querySelector('[name="status"]')?.value || 'ALL';
+        const list = document.querySelector('[name="list"]')?.value || '';
+        htmx.ajax('GET', `/stats?status=${status}&list=${encodeURIComponent(list)}`, {
+            target: '#stats-sink', swap: 'innerHTML'
+        });
+    }
+
+    document.addEventListener('htmx:afterRequest', function(e) {
+        const url = e.detail.requestConfig?.path || '';
+        if (url.includes('/toggle') || url.includes('/tasks/') || url.includes('/completed')) {
+            refreshStats();
+        }
+    });
+
+    function taskForm() {
+        return {
+            title: '', description: '', taskList: 'AUTO', priority: 'MEDIUM',
+            dueDate: '', dueDateDisplay: '', expanded: false, autoDetected: false,
+            categories: [
+                { value:'INBOX', label:'Inbox', color:'#8b8bf5' },
+                { value:'WORK', label:'Work', color:'#f59e0b' },
+                { value:'PERSONAL', label:'Personal', color:'#10b981' },
+                { value:'DESIGN', label:'Design', color:'#f43f5e' },
+                { value:'LEARNING', label:'Learning', color:'#3b82f6' },
+            ],
+            init() {
+                this.$nextTick(() => {
+                    flatpickr('#dueDatePicker', {
+                        disableMobile: true, dateFormat: 'Y-m-d',
+                        onChange: (dates, str) => {
+                            this.dueDate = str;
+                            this.dueDateDisplay = dates[0] ? dates[0].toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '';
+                        }
+                    });
+                });
+            },
+            detectCategory() {
+                const l = this.title.toLowerCase();
+                let d = null;
+                if (/design|sketch|figma|ui\b|ux\b|wireframe|mockup/.test(l)) d = 'DESIGN';
+                else if (/\b(work|meeting|email|report|review|pull|deploy|code|bug|feature)\b/.test(l)) d = 'WORK';
+                else if (/\b(learn|study|course|book|read|tutorial)\b/.test(l)) d = 'LEARNING';
+                else if (/\b(buy|grocery|gym|doctor|home|family|dinner|cook|clean)\b/.test(l)) d = 'PERSONAL';
+                if (d) { this.taskList = d; this.autoDetected = true; }
+                else { this.taskList = 'AUTO'; this.autoDetected = false; }
+            },
+            resetForm() {
+                this.title=''; this.description=''; this.dueDate=''; this.dueDateDisplay='';
+                this.taskList='AUTO'; this.priority='MEDIUM'; this.autoDetected=false; this.expanded=false;
+                document.querySelector('#dueDatePicker')?._flatpickr?.clear();
+            },
+            submitTask() {
+                if (!this.title.trim()) return;
+                htmx.ajax('POST', '/tasks', {
+                    target: '#task-list-container', swap: 'outerHTML',
+                    values: {
+                        title: this.title, description: this.description,
+                        taskList: this.taskList, priority: this.priority, dueDate: this.dueDate,
+                        currentStatus: document.querySelector('[name="status"]')?.value || 'ALL',
+                        currentList: document.querySelector('[name="list"]')?.value || '',
+                    }
+                });
+                this.resetForm();
+                setTimeout(refreshStats, 150);
+            }
+        }
+    }
+</script>
+</body>
+</html>

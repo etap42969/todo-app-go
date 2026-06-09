@@ -1,0 +1,102 @@
+{{define "sidebar-content"}}
+<div class="px-6 pt-7 pb-4">
+    <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style="background:#7c6af7">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+            </svg>
+        </div>
+        <div>
+            <div class="font-bold leading-tight" style="color:var(--text-primary)">Tasks</div>
+            <div class="text-xs uppercase tracking-widest" style="color:var(--text-muted)">Stay on it</div>
+        </div>
+    </div>
+</div>
+
+<div class="mx-4 mb-5 rounded-2xl p-4 flex items-center gap-4 progress-card">
+    <div class="relative flex-shrink-0">
+        <svg width="56" height="56" viewBox="0 0 56 56">
+            <circle cx="28" cy="28" r="22" fill="none" stroke="var(--border)" stroke-width="4"/>
+            <circle cx="28" cy="28" r="22" fill="none" stroke="#7c6af7" stroke-width="4" stroke-linecap="round"
+                    stroke-dasharray="138.2"
+                    stroke-dashoffset="{{sub 138.2 (mul 1.382 (float64 .Stats.Progress))}}"
+                    style="transition:stroke-dashoffset .6s ease;transform:rotate(-90deg);transform-origin:50% 50%"/>
+        </svg>
+        <div class="absolute inset-0 flex items-center justify-center">
+            <span class="text-xs font-bold" style="color:var(--text-primary)">{{.Stats.Progress}}%</span>
+        </div>
+    </div>
+    <div>
+        <div class="font-semibold text-sm" style="color:var(--text-primary)">{{.Stats.Active}} to go</div>
+        <div class="text-xs" style="color:var(--text-muted)">{{.Stats.TodayDone}} done today</div>
+    </div>
+</div>
+
+<input type="hidden" name="status" value="{{.Stats.CurrentStatus}}"/>
+<input type="hidden" name="list" value="{{.Stats.CurrentList}}"/>
+
+<div class="px-4 mb-2">
+    <p class="text-xs font-semibold uppercase tracking-widest mb-2 px-2" style="color:var(--text-muted)">Status</p>
+    <nav class="space-y-0.5">
+        <a hx-get="/tasks" hx-target="#task-list-container" hx-swap="outerHTML"
+           hx-vals='{"status":"ALL","list":""}' hx-on::after-request="refreshStats()"
+           class="nav-item flex items-center justify-between px-3 py-2 rounded-xl text-sm {{if and (eq .Stats.CurrentStatus "ALL") (eq .Stats.CurrentList "")}}nav-active{{end}}">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full inline-block" style="background:#7c6af7"></span>All
+            </div>
+            <span class="text-xs" style="color:var(--text-muted)">{{.Stats.Total}}</span>
+        </a>
+        <a hx-get="/tasks" hx-target="#task-list-container" hx-swap="outerHTML"
+           hx-vals='{"status":"ACTIVE","list":""}' hx-on::after-request="refreshStats()"
+           class="nav-item flex items-center justify-between px-3 py-2 rounded-xl text-sm {{if eq .Stats.CurrentStatus "ACTIVE"}}nav-active{{end}}">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full inline-block" style="background:var(--border)"></span>Active
+            </div>
+            <span class="text-xs" style="color:var(--text-muted)">{{.Stats.Active}}</span>
+        </a>
+        <a hx-get="/tasks" hx-target="#task-list-container" hx-swap="outerHTML"
+           hx-vals='{"status":"COMPLETED","list":""}' hx-on::after-request="refreshStats()"
+           class="nav-item flex items-center justify-between px-3 py-2 rounded-xl text-sm {{if eq .Stats.CurrentStatus "COMPLETED"}}nav-active{{end}}">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full inline-block" style="background:var(--border)"></span>Completed
+            </div>
+            <span class="text-xs" style="color:var(--text-muted)">{{.Stats.Completed}}</span>
+        </a>
+    </nav>
+</div>
+
+<div class="px-4 mb-4">
+    <p class="text-xs font-semibold uppercase tracking-widest mb-2 px-2" style="color:var(--text-muted)">Lists</p>
+    <a hx-get="/tasks" hx-target="#task-list-container" hx-swap="outerHTML"
+       hx-vals='{"status":"ALL","list":""}' hx-on::after-request="refreshStats()"
+       class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm mb-0.5">
+        <svg class="w-3.5 h-3.5" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+        </svg>
+        All lists
+    </a>
+    <nav class="space-y-0.5">
+        {{range .TaskLists}}
+        <a hx-get="/tasks" hx-target="#task-list-container" hx-swap="outerHTML"
+           hx-vals='{"status":"ALL","list":"{{.}}"}' hx-on::after-request="refreshStats()"
+           class="nav-item flex items-center justify-between px-3 py-2 rounded-xl text-sm {{if eq $.Stats.CurrentList (toString .)}}nav-active{{end}}">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:{{listColor .}}"></span>
+                <span>{{listLabel .}}</span>
+            </div>
+            <span class="text-xs" style="color:var(--text-muted)">{{index $.Stats.CountByList .}}</span>
+        </a>
+        {{end}}
+    </nav>
+</div>
+
+<div class="mt-auto px-4 pb-5">
+    <button onclick="toggleDark()" class="nav-item flex items-center gap-2 px-3 py-2 w-full text-sm rounded-xl transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+        </svg>
+        Dark mode
+        <span class="ml-auto text-xs" style="color:var(--text-muted)">v1.0</span>
+    </button>
+</div>
+{{end}}

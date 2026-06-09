@@ -1,0 +1,29 @@
+{{define "stats-content"}}
+<span></span>
+
+<aside hx-swap-oob="innerHTML:#sidebar-container">
+    {{template "sidebar-content" .}}
+</aside>
+
+<div hx-swap-oob="innerHTML:#bottom-bar">
+    <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full inline-block" style="background:#f43f5e"></span>
+            <span>{{.Stats.CountHigh}}</span>
+        </span>
+        <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full inline-block" style="background:#f59e0b"></span>
+            <span>{{.Stats.CountMedium}}</span>
+        </span>
+    </div>
+    <span>{{.Stats.Active}} items left</span>
+    <button hx-delete="/tasks/completed"
+            hx-target="#task-list-container"
+            hx-swap="outerHTML"
+            hx-include="[name='status'],[name='list']"
+            hx-on::after-request="refreshStats()"
+            class="transition-colors hover:opacity-80">
+        Clear completed {{.Stats.Completed}}
+    </button>
+</div>
+{{end}}
